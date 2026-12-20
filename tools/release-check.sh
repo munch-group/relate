@@ -16,7 +16,10 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 commit=$(git rev-parse --short HEAD)
 
-tmp=$(mktemp -d)
+# Inside the project (.gwf/ is git-ignored), on the file system real runs
+# use: some programs fail in /tmp when it is a network file system.
+mkdir -p .gwf
+tmp=$(mktemp -d "$PWD/.gwf/release-check.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 git clone -q . "$tmp/repo"
 if [ -d downloads ]; then cp -r downloads "$tmp/repo/"; fi
