@@ -29,3 +29,6 @@ _freeze/
 
 # Downloaded software archives (e.g. the Relate release; see analyses.yml)
 downloads/
+
+# Commits brought in by `walls fetch` (see its --help)
+walls-fetch.bundle

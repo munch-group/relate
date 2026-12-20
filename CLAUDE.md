@@ -60,7 +60,9 @@ gwf project that lists it in its own `analyses.yml`.
 CI runs the unit tests only (`smoke_in_ci: false`: the
 example needs software or data CI cannot fetch), so run the smoke run
 yourself after changes. Releases are tags (vX.Y.Z) that Kasper makes with `pixi run release
-<major|minor|patch>` (tools/release.sh, which runs release-check first).
+<major|minor|patch>`: tools/release.sh runs release-check, tags locally and
+prints a gh command (run outside the repository folder) that creates the
+GitHub release.
 
 A module whose example is too slow for a smoke run gives the smoke task a
 smaller configuration: `tools/smoke-run.sh <timeout> <config>`, which sets
