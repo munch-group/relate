@@ -79,11 +79,13 @@ DEFAULT_RESOURCES = {
     "trees": dict(cores=1, memory="8g", walltime="04:00:00"),
 }
 
-#: The Relate release used unless the configuration names another.
+#: The Relate release used unless the configuration names another. Relate's
+#: download asks you to accept its licence, so the archive cannot be fetched
+#: by a job: download it yourself and save it at `archive`.
 RELATE_RELEASE = {
-    "url": "https://github.com/MyersGroup/relate/releases/download/v1.2.4/relate_v1.2.4_x86_64_static.tgz",
-    "sha256": "9d6fe0f25846da9a846099b0d7c8d1f9f529aee0042e92803aef72b82e771438",
     "archive": "downloads/relate_v1.2.4_x86_64_static.tgz",
+    "sha256": "9d6fe0f25846da9a846099b0d7c8d1f9f529aee0042e92803aef72b82e771438",
+    "source": "https://myersgroup.github.io/relate/ (Download; accept the licence)",
 }
 
 #: Files of the Relate distribution the targets use.
@@ -167,15 +169,17 @@ SCHEMA = {
             "default": dict(RELATE_RELEASE),
             "description": "the Relate release to install",
             "properties": {
-                "url": {"type": "string", "pattern": r"^https://",
-                        "description": "https URL of the release archive (.zip or .tgz)"},
+                "archive": {"type": "string", "pattern": r"\.(zip|tgz|tar\.gz)$",
+                            "description": "the release archive (.zip or .tgz), "
+                                           "downloaded by you; relative to the "
+                                           "folder gwf runs in"},
                 "sha256": {"type": "string", "pattern": r"^[0-9a-f]{64}$",
                            "description": "sha256 of the archive"},
-                "archive": {"type": ["string", "null"],
-                            "description": "local copy of the archive, used "
-                                           "instead of downloading when it exists"},
+                "source": {"type": "string",
+                           "description": "where to download the archive (shown "
+                                          "when it is missing)"},
             },
-            "required": ["url", "sha256"],
+            "required": ["archive", "sha256"],
         },
         **_SETTINGS,
         "resources": {**_RESOURCES,
@@ -283,24 +287,24 @@ def _vcf_prefix(vcf):
 
 def install(m, release, relate_dir, options):
     """Unpack the Relate release into `relate_dir`, after checking its sha256."""
-    archive = release.get("archive")
-    name = posixpath.basename(release["url"])
+    archive = release["archive"]
+    name = posixpath.basename(archive)
     tmp = f"{relate_dir}.tmp"
     # without the macOS metadata (._*, __MACOSX) some archives carry
     unpack = (f"unzip -q {tmp}/{name} -d {tmp}/x -x '__MACOSX/*' '._*' '*/._*'"
               if name.endswith(".zip") else
               f"mkdir {tmp}/x && tar --warning=no-unknown-keyword --exclude='._*' "
               f"-xf {tmp}/{name} -C {tmp}/x")
-    fetch = f"curl -fsSL --retry 3 -o {tmp}/{name} {shlex.quote(release['url'])}"
-    if archive:
-        fetch = (f"if [ -f {archive} ]; then cp {archive} {tmp}/{name}; "
-                 f"else {fetch}; fi")
+    missing = (f"Relate is not installed: download its release archive "
+               f"from {release.get('source', 'the Relate website')}, and save "
+               f"it as {archive} in the folder gwf runs in")
     spec = f"""
 {m.stamp()}
-# Relate release {release['url']} sha256 {release['sha256']}
+# Relate release {name} sha256 {release['sha256']}
 set -euo pipefail
+[ -f {shlex.quote(archive)} ] || {{ echo {shlex.quote(missing)} >&2; exit 1; }}
 rm -rf {tmp} && mkdir -p {tmp}
-{m.run} bash -euo pipefail -c {shlex.quote(fetch)}
+cp {shlex.quote(archive)} {tmp}/{name}
 echo "{release['sha256']}  {tmp}/{name}" | sha256sum -c -
 {m.run} bash -euo pipefail -c {shlex.quote(unpack)}
 [ $(ls {tmp}/x | wc -l) -eq 1 ] || {{ echo "expected one folder in {name}" >&2; exit 1; }}

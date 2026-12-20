@@ -59,17 +59,19 @@ Then for each population in `populations`, or once for all samples (`all`):
 
 ## Relate itself
 
-Relate is not packaged for conda, so the module installs its official
-release: the `install` target unpacks the archive into
-`<output_dir>/software/relate/` after checking its sha256. If the file named
-by `archive` exists, it is used instead of downloading (useful without
-internet access on the compute nodes); it must have the same sha256.
+Relate is not packaged for conda, and its download asks you to accept its
+licence, so no job can fetch it. Download the release archive from
+[Relate's website](https://myersgroup.github.io/relate/) yourself and save it
+at `archive` (relative to the folder gwf runs in; `downloads/` is
+git-ignored). The `install` target unpacks it into
+`<output_dir>/software/relate/` after checking its sha256, and fails with
+these instructions if the file is missing.
 
 ```yaml
     relate:
-      url: https://...relate_v1.2.4_x86_64_static.tgz
-      sha256: 9d6fe0f2...
       archive: downloads/relate_v1.2.4_x86_64_static.tgz
+      sha256: 9d6fe0f2...                 # all 64 digits
+      source: https://myersgroup.github.io/relate/   # shown when the archive is missing
 ```
 
 The default, in `RELATE_RELEASE` in `relate_workflow.py`, is the Linux
@@ -83,7 +85,7 @@ them except `relate` and `analyses`.
 
 | Key | Default | Meaning |
 |:---|:---|:---|
-| `relate` | the release in `relate_workflow.py` | `url`, `sha256` and optionally `archive` of the Relate release |
+| `relate` | the release in `relate_workflow.py` | `archive` and `sha256` of the Relate release, and optionally `source`, where to download it |
 | `mutation_rate` | 1.25e-8 | per base per generation (`-m`) |
 | `effective_size` | 20000 | effective population size in haplotypes, as an initial value (`-N`) |
 | `years_per_generation` | 29 | `EstimatePopulationSize --years_per_gen` |

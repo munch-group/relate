@@ -178,17 +178,21 @@ def test_specs_do_not_depend_on_location(tmp_path):
 
 
 def test_install_checks_the_release(tmp_path):
-    release = {"url": "https://example.org/relate_v9_x86_64_static.tgz",
-               "sha256": "a" * 64, "archive": "downloads/r.tgz"}
+    release = {"archive": "downloads/relate_v9_x86_64_static.tgz",
+               "sha256": "a" * 64, "source": "https://example.org"}
     gwf, targets = build(tmp_path, {"relate": release, "analyses": [one_analysis()]})
     spec = gwf.targets["mod_install"].spec
     assert f"{'a' * 64}  steps/mod/software/relate.tmp/relate_v9_x86_64_static.tgz" in spec
     assert "sha256sum -c" in spec
-    assert "if [ -f downloads/r.tgz ]" in spec and "tar " in spec
+    assert "[ -f downloads/relate_v9_x86_64_static.tgz ]" in spec and "tar " in spec
+    assert "https://example.org" in spec and "curl" not in spec
     assert "--exclude=" in spec and "._*" in spec
     assert gwf.targets["mod_install"].inputs == []
     with pytest.raises(gm.ConfigError, match="does not match"):
-        build(tmp_path, {"relate": {"url": "http://x/y.zip", "sha256": "a" * 64},
+        build(tmp_path, {"relate": {"archive": "r.rar", "sha256": "a" * 64},
+                         "analyses": [one_analysis()]})
+    with pytest.raises(gm.ConfigError):
+        build(tmp_path, {"relate": {"url": "https://x/y.zip", "sha256": "a" * 64},
                          "analyses": [one_analysis()]})
 
 

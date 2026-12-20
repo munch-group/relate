@@ -13,8 +13,11 @@ gwf project that lists it in its own `analyses.yml`.
   Steps: install, haploid, labels, convert, samples, prepare, relate,
   popsize, selection, trees (docstring of `build()`). Relate is not on
   conda: `install` unpacks the release in `RELATE_RELEASE` (or the
-  configuration's `relate:`) after a sha256 check, from `archive` when that
-  file exists (downloads/, git-ignored), else from the URL. The Relate
+  configuration's `relate:`) after a sha256 check, from `archive`
+  (downloads/, git-ignored). Relate's download asks to accept its licence,
+  so nothing downloads it: the user saves the archive there, and the target
+  fails with instructions when it is missing. Hence `smoke_in_ci: false`:
+  GitHub's CI cannot run the example. The Relate
   steps `cd` into the run folder (Relate makes a temporary folder named
   after its output in the working directory), so their paths go through
   `_rel()`.
@@ -26,7 +29,7 @@ gwf project that lists it in its own `analyses.yml`.
 - Origin: the workflow of munch-group/relate1Kgenomes, without its 1000
   Genomes specifics (downloads, poplabels from the sequence indexes, deCODE
   map), which belong in the parent project.
-- `workflow.py`, `_gwfmodule.py`, `tools/smoke-run.sh`, `.github/workflows/`:
+- `workflow.py`, `_gwfmodule.py`, `tools/`, `.github/workflows/`:
   owned by the template. Do not edit them here; changes belong in
   munch-group-tool and arrive with `copier update`.
 - `docs/`: Quarto site. Keep `configuration.qmd` and `outputs.qmd` in step
@@ -50,8 +53,14 @@ gwf project that lists it in its own `analyses.yml`.
 
 ## Checks
 
-    pixi run test     # unit tests
-    pixi run smoke    # whole example workflow, local backend
+    pixi run test            # unit tests
+    pixi run smoke           # whole example workflow, local backend
+    pixi run release-check   # both, in a fresh clone; before tagging
+
+CI runs the unit tests only (`smoke_in_ci: false`: the
+example needs software or data CI cannot fetch), so run the smoke run
+yourself after changes. Releases are tags (vX.Y.Z) that Kasper
+makes after `pixi run release-check` passes.
 
 A module whose example is too slow for a smoke run gives the smoke task a
 smaller configuration: `tools/smoke-run.sh <timeout> <config>`, which sets

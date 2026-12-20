@@ -29,10 +29,12 @@ population sizes (`EstimatePopulationSize.sh`), tests for selection
 `steps/relate/`. `pixi run smoke` runs the whole example with the local
 backend.
 
-Relate is not on conda: the `install` target unpacks its official release
-after checking the sha256. It uses a copy in `downloads/` if there is one
-(see [docs/configuration.qmd](docs/configuration.qmd)), and otherwise
-downloads it. Relate's licence restricts its use; read it first.
+Relate is not on conda, and its download asks you to accept its licence
+(read it: it restricts use to academic research). Download the Linux static
+build of v1.2.4 from [Relate's website](https://myersgroup.github.io/relate/)
+and save it as `downloads/relate_v1.2.4_x86_64_static.tgz` in the folder you
+run gwf in (`downloads/` is git-ignored). The `install` target unpacks it after checking
+its sha256; see [docs/configuration.qmd](docs/configuration.qmd).
 
 ## Use it in a project
 
@@ -78,4 +80,5 @@ genetic map) belongs in the project that uses this module.
 ```bash
 pixi run test
 pixi run smoke
+pixi run release-check   # before tagging a release
 ```

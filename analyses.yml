@@ -14,12 +14,13 @@ modules:
     output_dir: steps/relate
 
     # --- the module's own configuration (see SCHEMA in relate_workflow.py) ---
-    # The Relate release (default: the one in relate_workflow.py). A copy
-    # at `archive` is used instead of downloading it when it exists.
+    # The Relate release (default: the one in relate_workflow.py). Download
+    # it yourself (the website asks you to accept the licence) and save it
+    # at `archive`.
     # relate:
-    #   url: https://...
+    #   archive: downloads/relate_v1.2.4_x86_64_static.tgz
     #   sha256: ...
-    #   archive: downloads/...
+    #   source: https://myersgroup.github.io/relate/
 
     mutation_rate: 1.25e-8
     years_per_generation: 29

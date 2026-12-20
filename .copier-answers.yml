@@ -7,3 +7,4 @@ copyright_year: '2026'
 description: Genealogies, population sizes and selection with Relate as a gwf module
 package_name: relate
 project_name: relate
+smoke_in_ci: false

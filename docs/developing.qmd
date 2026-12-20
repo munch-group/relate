@@ -11,9 +11,9 @@ title: Developing the module
 | `analyses.yml` | the standalone workflow's configuration | you |
 | `pixi.toml`, `pixi.lock` | environments: `default` (workflow definition, tests), `tool`, `docs` | you, on the template's base |
 | `test/` | unit tests | you |
-| `data/` | small example data, so that CI can run the whole workflow (`data/example/make_example.py` simulates it) | you |
+| `data/` | small example data, so that the smoke run can run the whole workflow (`data/example/make_example.py` simulates it) | you |
 | `docs/` | this site | you |
-| `workflow.py`, `_gwfmodule.py`, `tools/smoke-run.sh` | the standalone entry point and shared helpers | template |
+| `workflow.py`, `_gwfmodule.py`, `tools/` | the standalone entry point and shared helpers | template |
 | `.github/workflows/` | CI, docs, template updates | template |
 
 Files owned by the template are replaced by template updates: change them in
@@ -42,8 +42,10 @@ pixi run test     # schema, build(), helpers
 pixi run smoke    # the whole example workflow with the local backend
 ```
 
-CI runs both on every push. After changing `pixi.toml`, run
-`pixi install --all` and commit `pixi.lock`.
+CI runs `pixi run test` on every push and pull request. The smoke run needs software or data CI cannot fetch,
+so it runs only on your machine (`smoke_in_ci` in `.copier-answers.yml`
+decides; change it with `copier update --data smoke_in_ci=...`). After
+changing `pixi.toml`, run `pixi install --all` and commit `pixi.lock`.
 
 If the example in `analyses.yml` takes too long for a smoke run, write a
 smaller configuration (e.g. `test/smoke/analyses.yml`, with paths relative to
@@ -52,8 +54,31 @@ the module folder) and point the `smoke` task at it in `pixi.toml`:
 the file named by `GWF_ANALYSES`, so `GWF_ANALYSES=test/smoke/analyses.yml
 gwf status` shows that workflow.
 
+## Releasing
+
+Release a version when the module changes in a way a parent project should
+pick up, and tag it with a semantic version: `v1.0.0`, then `v1.1.0` for new
+features and settings, `v1.0.1` for fixes, `v2.0.0` when a configuration
+that worked before no longer does, or gives different results. Parent
+projects pin the submodule to these tags.
+
+On `main`, with everything committed and pushed:
+
+```{.bash filename="Terminal"}
+pixi run release-check
+```
+
+It refuses to run on uncommitted changes, then clones the current commit
+into a temporary folder (with `downloads/`, if there is one) and there checks
+that `pixi.lock` is current, runs the unit tests and runs the whole example
+workflow from scratch. When it passes, tag the commit it names: on GitHub,
+*Releases → Draft a new release*, a new tag `vX.Y.Z` on `main`, notes on what
+changed; or `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`.
+
 ## Template updates
 
 A weekly workflow opens a pull request when the template has a new release.
 To update by hand: `pixi exec copier update` (with a clean working tree),
 then `pixi install --all`, `pixi run test` and `pixi run smoke`.
+The pull requests' CI runs only the unit tests: run the smoke run locally
+before merging one that changes `tools/` or `_gwfmodule.py`.
