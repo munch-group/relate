@@ -1,0 +1,50 @@
+# Analyses run by the standalone workflow (`gwf run` in this folder).
+#
+# A parent project lists this module in its own analyses.yml in the same way,
+# with `path` pointing at the submodule (e.g. modules/relate).
+# Paths are relative to the folder holding this file.
+
+# Slurm account for every target (leave empty to run locally)
+account:
+
+modules:
+  # The key ("relate") prefixes every target name.
+  relate:
+    path: .
+    output_dir: steps/relate
+
+    # --- the module's own configuration (see SCHEMA in relate_workflow.py) ---
+    # The Relate release (default: the one in relate_workflow.py). Download
+    # it yourself (the website asks you to accept the licence) and save it
+    # at `archive`.
+    # relate:
+    #   archive: downloads/relate_v1.2.4_x86_64_static.tgz
+    #   sha256: ...
+    #   source: https://myersgroup.github.io/relate/
+
+    mutation_rate: 1.25e-8
+    years_per_generation: 29
+
+    analyses:
+      # Simulated example data (data/README.md): small enough for a laptop.
+      - name: example
+        chromosomes: [chr1, chrX]
+        haploid_chromosomes: [chrX]
+        vcf: data/example/{chrom}.vcf.gz
+        ancestor: data/example/{chrom}.ancestor.fa.gz
+        mask: data/example/{chrom}.mask.fa.gz
+        genetic_map: data/example/{chrom}.map
+        poplabels: data/example/poplabels.txt
+        populations: [P1, P2]
+        exclude_samples: [P1i10, P2i10]
+        effective_size: 15000
+        relate_memory: 1
+        # small jobs: no more than a laptop (or a CI runner) has
+        resources:
+          haploid: {memory: 1g, walltime: "00:10:00"}
+          convert: {memory: 1g, walltime: "00:10:00"}
+          prepare: {memory: 1g, walltime: "00:10:00"}
+          relate: {memory: 2g, walltime: "00:30:00"}
+          popsize: {cores: 2, memory: 2g, walltime: "00:30:00"}
+          selection: {memory: 1g, walltime: "00:10:00"}
+          trees: {memory: 1g, walltime: "00:10:00"}
