@@ -80,5 +80,6 @@ genetic map) belongs in the project that uses this module.
 ```bash
 pixi run test
 pixi run smoke
-pixi run release-check   # before tagging a release
+pixi run release-check   # the checks before a release
+pixi run release minor   # release a version (GitHub release and tag)
 ```

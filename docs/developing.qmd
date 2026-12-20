@@ -62,18 +62,21 @@ features and settings, `v1.0.1` for fixes, `v2.0.0` when a configuration
 that worked before no longer does, or gives different results. Parent
 projects pin the submodule to these tags.
 
-On `main`, with everything committed and pushed:
+On `main`, with everything committed and pushed, and `gh` logged in:
 
 ```{.bash filename="Terminal"}
-pixi run release-check
+pixi run release minor --dry-run   # the checks, and what would be released
+pixi run release minor             # or major, patch, an exact version; --pre for an rc
 ```
 
-It refuses to run on uncommitted changes, then clones the current commit
-into a temporary folder (with `downloads/`, if there is one) and there checks
-that `pixi.lock` is current, runs the unit tests and runs the whole example
-workflow from scratch. When it passes, tag the commit it names: on GitHub,
-*Releases → Draft a new release*, a new tag `vX.Y.Z` on `main`, notes on what
-changed; or `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`.
+`tools/release.sh` takes the next version from the latest `vX.Y.Z` tag (the
+version lives only in the tags), checks that `main` is clean and pushed and
+that the Tests workflow passed on it, and runs `pixi run release-check`: in a
+fresh clone of the commit (with `downloads/`, if there is one) it checks that
+`pixi.lock` is current, runs the unit tests and the whole example workflow.
+Then, after you confirm, it creates the GitHub release and with it the tag,
+and prints how to move a parent project to it. `pixi run release-check`
+alone runs only the local checks.
 
 ## Template updates
 
