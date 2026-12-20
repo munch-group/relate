@@ -513,15 +513,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="releasing" class="level2">
 <h2 class="anchored" data-anchor-id="releasing">Releasing</h2>
 <p>Release a version when the module changes in a way a parent project should pick up, and tag it with a semantic version: <code>v1.0.0</code>, then <code>v1.1.0</code> for new features and settings, <code>v1.0.1</code> for fixes, <code>v2.0.0</code> when a configuration that worked before no longer does, or gives different results. Parent projects pin the submodule to these tags.</p>
-<p>On <code>main</code>, with everything committed and pushed, and <code>gh</code> logged in:</p>
+<p>On <code>main</code>, with everything committed:</p>
 <div class="code-with-filename">
 <div class="code-with-filename-file">
 <pre><strong>Terminal</strong></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-filename="Terminal"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pixi</span> run release minor <span class="at">--dry-run</span>   <span class="co"># the checks, and what would be released</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-filename="Terminal"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pixi</span> run release minor <span class="at">--dry-run</span>   <span class="co"># the checks, and the command it would print</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pixi</span> run release minor             <span class="co"># or major, patch, an exact version; --pre for an rc</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>tools/release.sh</code> takes the next version from the latest <code>vX.Y.Z</code> tag (the version lives only in the tags), checks that <code>main</code> is clean and pushed and that the Tests workflow passed on it, and runs <code>pixi run release-check</code>: in a fresh clone of the commit (with <code>downloads/</code>, if there is one) it checks that <code>pixi.lock</code> is current, runs the unit tests and the whole example workflow. Then, after you confirm, it creates the GitHub release and with it the tag, and prints how to move a parent project to it. <code>pixi run release-check</code> alone runs only the local checks.</p>
+<p><code>tools/release.sh</code> needs no network or login. It takes the next version from the latest local <code>vX.Y.Z</code> tag (the version lives only in the tags) and runs <code>pixi run release-check</code>: in a fresh clone of the commit (with <code>downloads/</code>, if there is one) it checks that <code>pixi.lock</code> is current, runs the unit tests and the whole example workflow. Then it tags the commit locally and prints one <code>gh</code> command. Push <code>main</code> if you have not, and run that command anywhere you are logged in to GitHub; it does not touch the repository folder. It checks that the Tests workflow passed on the commit and creates the GitHub release, and with it the tag. The script also prints how to move a parent project to the new version. <code>pixi run release-check</code> alone runs only the local checks.</p>
 </section>
 <section id="template-updates" class="level2">
 <h2 class="anchored" data-anchor-id="template-updates">Template updates</h2>
