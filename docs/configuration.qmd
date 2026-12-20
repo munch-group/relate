@@ -1,0 +1,130 @@
+---
+title: Configuration
+---
+
+The workflow is configured in `analyses.yml`. The same file format serves a
+standalone run of this module and a parent project combining several modules:
+
+```yaml
+account: my-slurm-account        # optional: Slurm account for every target
+defaults: {walltime: "02:00:00"} # optional: gwf options for every target
+
+modules:
+  relate:                        # key: prefixes every target name
+    path: .                      # the module's folder
+    output_dir: steps/relate     # optional, default steps/<key>
+    # the module's own configuration:
+    mutation_rate: 1.25e-8
+    analyses:
+      - name: 1000g
+        chromosomes: [chr21, chr22, chrX]
+        haploid_chromosomes: [chrX]
+        vcf: data/vcf/{chrom}.phased.vcf.gz
+        ancestor: data/ancestor/homo_sapiens_ancestor_{chrom}.fa
+        mask: data/mask/20160622.{chrom}.mask.fasta.gz
+        genetic_map: data/maps/{chrom}.map
+        poplabels: data/poplabels.txt
+        populations: [YRI, CEU, CHB]
+        exclude_samples: data/related.txt
+```
+
+Paths are relative to the folder holding `analyses.yml`. In the per-chromosome
+files, `{chrom}` stands for each chromosome's name. The configuration is
+checked against `SCHEMA` in `relate_workflow.py` when the workflow is
+defined: unknown keys, missing keys and wrong types are errors, and defaults
+are filled in. The configuration actually used is written to
+`<output_dir>/config.yml`.
+
+## What runs
+
+Once per use of the module, `install` unpacks the Relate release (below).
+For each analysis and chromosome:
+
+1. `haploid` (only for `haploid_chromosomes`): every individual becomes two
+   haploid samples, `<id>_1` and `<id>_2`, except individuals with haploid
+   calls (males on chrX), which become one, `<id>`.
+2. `labels`: Relate poplabels for the VCF's samples.
+3. `convert`: the VCF in Relate's haps/sample format.
+
+Then for each population in `populations`, or once for all samples (`all`):
+
+4. `samples`: the samples to leave out (other populations, `exclude_samples`).
+5. `prepare`: `PrepareInputFiles.sh` polarises alleles with the ancestral
+   sequence, applies the mask and removes those samples.
+6. `relate`: `Relate --mode All` infers the genealogies.
+7. `popsize`: `EstimatePopulationSize.sh` estimates population sizes and
+   re-estimates the branch lengths (without its R plot: `--noplot`).
+8. `selection`: `DetectSelection.sh` on the result of `popsize`.
+9. `trees`: the result of `popsize` as a tskit tree sequence.
+
+## Relate itself
+
+Relate is not packaged for conda, so the module installs its official
+release: the `install` target unpacks the archive into
+`<output_dir>/software/relate/` after checking its sha256. If the file named
+by `archive` exists, it is used instead of downloading (useful without
+internet access on the compute nodes); it must have the same sha256.
+
+```yaml
+    relate:
+      url: https://...relate_v1.2.4_x86_64_static.tgz
+      sha256: 9d6fe0f2...
+      archive: downloads/relate_v1.2.4_x86_64_static.tgz
+```
+
+The default, in `RELATE_RELEASE` in `relate_workflow.py`, is the Linux
+x86-64 static build of v1.2.4, the version the 1000 Genomes runs used. Relate's licence restricts its use; read it before
+using the module.
+
+## The module's keys
+
+These settings apply to every analysis; an analysis can override each of
+them except `relate` and `analyses`.
+
+| Key | Default | Meaning |
+|:---|:---|:---|
+| `relate` | the release in `relate_workflow.py` | `url`, `sha256` and optionally `archive` of the Relate release |
+| `mutation_rate` | 1.25e-8 | per base per generation (`-m`) |
+| `effective_size` | 20000 | effective population size in haplotypes, as an initial value (`-N`) |
+| `years_per_generation` | 29 | `EstimatePopulationSize --years_per_gen` |
+| `popsize_iterations` | 5 | `EstimatePopulationSize --num_iter` |
+| `popsize_threshold` | 0 | `EstimatePopulationSize --threshold` (0: update all trees) |
+| `relate_memory` | 20 | GB Relate may use for its buffers (`--memory`); keep it below the `relate` target's memory |
+| `random_seed` | null | `Relate --seed` |
+| `selection` | true | run `DetectSelection.sh` |
+| `trees` | true | make a tskit tree sequence |
+| `relate_args` | `""` | further options for `Relate --mode All` |
+| `popsize_args` | `""` | further options for `EstimatePopulationSize.sh` |
+| `resources` | | gwf options per step |
+| `analyses` | required | list of analyses, below |
+
+Each analysis:
+
+| Key | Default | Meaning |
+|:---|:---|:---|
+| `name` | required | label used in target names and output folders |
+| `chromosomes` | required | chromosomes to run, as named in the files |
+| `vcf` | required | phased VCF (`.vcf` or `.vcf.gz`) |
+| `ancestor` | required | FASTA with the ancestral sequence (may be gzipped); Relate polarises alleles with it |
+| `genetic_map` | required | genetic map in Relate's format: header `pos COMBINED_rate Genetic_Map`, then position, rate (cM/Mb), cumulative cM |
+| `mask` | none | FASTA accessibility mask (may be gzipped); with a mask, Relate also gets the distances between SNPs it leaves (`.dist`) |
+| `haploid_chromosomes` | `[]` | chromosomes whose individuals are split into haploid samples |
+| `poplabels` | required | Relate poplabels for the individuals: header `sample population group sex`, one line per individual. The sex column is not used: Relate reads it as ploidy, so the module writes 1 (haploid) for haploid chromosomes and NA otherwise |
+| `populations` | null | populations to run separately; null runs all samples together |
+| `exclude_samples` | null | individuals to leave out (e.g. relatives): a list, or a file with one per line |
+
+## Resources
+
+Every step takes gwf options (`cores`, `memory`, `walltime`, `account`, ...),
+module-wide or per analysis; the analysis's own win. The defaults, from the
+1000 Genomes runs, are in `DEFAULT_RESOURCES` in `relate_workflow.py`
+(`relate`: 48g, 10 hours; `popsize`: 14 cores, 24g, 24 hours).
+`EstimatePopulationSize.sh` gets as many threads as `popsize` has cores.
+
+## Other keys of a module section
+
+| Key | Meaning |
+|:---|:---|
+| `path` | folder of the module |
+| `output_dir` | folder for all of the module's output, default `steps/<key>` |
+| `run_prefix` | replaces the command that runs tools in the module's pixi `tool` environment, e.g. `""` to use the programs on `PATH` (not reproducible) |

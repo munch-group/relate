@@ -1,0 +1,59 @@
+---
+title: Developing the module
+---
+
+## Layout
+
+| File | Role | Owner |
+|:---|:---|:---|
+| `relate_workflow.py` | `SCHEMA` and `build()`: the module's targets | you |
+| `scripts/` | the programs the targets run, in the `tool` environment | you |
+| `analyses.yml` | the standalone workflow's configuration | you |
+| `pixi.toml`, `pixi.lock` | environments: `default` (workflow definition, tests), `tool`, `docs` | you, on the template's base |
+| `test/` | unit tests | you |
+| `data/` | small example data, so that CI can run the whole workflow (`data/example/make_example.py` simulates it) | you |
+| `docs/` | this site | you |
+| `workflow.py`, `_gwfmodule.py`, `tools/smoke-run.sh` | the standalone entry point and shared helpers | template |
+| `.github/workflows/` | CI, docs, template updates | template |
+
+Files owned by the template are replaced by template updates: change them in
+[munch-group-tool](https://github.com/munch-group/munch-group-tool) instead.
+
+## Rules for `relate_workflow.py`
+
+- Import only the standard library, PyYAML and gwf: the file runs in the
+  parent project's Python. The analysis software belongs in the `tool`
+  environment, and runs through `m.run` in specs.
+- No work at import time, no global state, no mutable default arguments.
+- Describe every configuration key in `SCHEMA`, with defaults where they make
+  sense, and keep the [Configuration](configuration.qmd) page in step.
+- Name targets `m.target_name(step, analysis)` and write only under
+  `m.path(...)`. Return the targets as `{step: [targets]}`.
+- Give every `AnonymousTarget` `working_dir=m.workdir`.
+- Start every spec with `m.stamp(...)` of the scripts and configuration files
+  it reads. Write outputs to a temporary name and move them into place last,
+  so a failed job leaves no output that looks complete.
+- Refer to the module's files with `m.script(name)` and `m.file(path)`.
+
+## Checks
+
+```{.bash filename="Terminal"}
+pixi run test     # schema, build(), helpers
+pixi run smoke    # the whole example workflow with the local backend
+```
+
+CI runs both on every push. After changing `pixi.toml`, run
+`pixi install --all` and commit `pixi.lock`.
+
+If the example in `analyses.yml` takes too long for a smoke run, write a
+smaller configuration (e.g. `test/smoke/analyses.yml`, with paths relative to
+the module folder) and point the `smoke` task at it in `pixi.toml`:
+`bash tools/smoke-run.sh 1200 test/smoke/analyses.yml`. `workflow.py` reads
+the file named by `GWF_ANALYSES`, so `GWF_ANALYSES=test/smoke/analyses.yml
+gwf status` shows that workflow.
+
+## Template updates
+
+A weekly workflow opens a pull request when the template has a new release.
+To update by hand: `pixi exec copier update` (with a clean working tree),
+then `pixi install --all`, `pixi run test` and `pixi run smoke`.

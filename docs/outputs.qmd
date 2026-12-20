@@ -1,0 +1,33 @@
+---
+title: Output files
+---
+
+Under the module's `output_dir`, for analysis `A`, chromosome `C` and
+population `P` (`all` when `populations` is not given):
+
+| Step | Target | Output keys | Files |
+|:---|:---|:---|:---|
+| `install` | `<key>_install` | `relate`, `file_formats`, `prepare`, `popsize`, `selection` | `software/relate/`: the Relate release |
+| `haploid` | `<key>_haploid_A_C` | `vcf` | `A/C/haplotypes.vcf.gz`: haploid samples |
+| `labels` | `<key>_labels_A_C` | `poplabels` | `A/C/poplabels.txt` |
+| `convert` | `<key>_convert_A_C` | `haps`, `sample` | `A/C/input.haps.gz`, `input.sample.gz` |
+| `samples` | `<key>_samples_A_C_P` | `remove` | `A/C/P/remove.txt`: samples left out |
+| `prepare` | `<key>_prepare_A_C_P` | `haps`, `sample`, `dist`, `poplabels`, `annot` | `A/C/P/haplotypes.haps.gz`, `.sample.gz`, `.dist.gz` (with a mask), `.poplabels`, `.annot` |
+| `relate` | `<key>_relate_A_C_P` | `anc`, `mut` | `A/C/P/haplotypes.anc`, `.mut`: the genealogies |
+| `popsize` | `<key>_popsize_A_C_P` | `anc`, `mut`, `coal`, `pairwise_coal`, `pairwise_bin`, `avg_rate` | `A/C/P/haplotypes_demog.anc.gz`, `.mut.gz` (re-estimated branch lengths), `.coal` (coalescence rates), `.pairwise.coal`, `.pairwise.bin`, `haplotypes_demog_avg.rate` (mutation rate through time) |
+| `selection` | `<key>_selection_A_C_P` | `freq`, `lin`, `sele` | `A/C/P/haplotypes_demog_sele.freq`, `.lin`, `.sele` (log10 p-values for selection) |
+| `trees` | `<key>_trees_A_C_P` | `trees` | `A/C/P/haplotypes_demog.trees`: tskit tree sequence |
+
+The formats are described in [Relate's documentation](https://myersgroup.github.io/relate/).
+
+The step and output key name files in references from other modules (see
+[Use as a submodule](submodule.qmd)): `@relate:selection:sele` is every
+`.sele` file, and `@relate:trees/A_C_P:trees` one tree sequence.
+
+Records written every time the workflow is defined:
+
+| File | Content |
+|:---|:---|
+| `config.yml` | the configuration used, with defaults filled in |
+| `provenance.json` | the module's and project's commits and uncommitted changes, the sha256 of `pixi.lock` and of the configuration, gwf's version |
+| `provenance-history.jsonl` | a time-stamped line each time `provenance.json` changed |
