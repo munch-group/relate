@@ -1,0 +1,282 @@
+[
+  {
+    "objectID": "submodule.html",
+    "href": "submodule.html",
+    "title": "Use as a submodule",
+    "section": "",
+    "text": "A parent project combines modules by adding them as git submodules and listing them in its own analyses.yml. All targets end up in one gwf workflow, so gwf works out the dependencies between modules from the files they declare.",
+    "crumbs": [
+      "Use as a submodule"
+    ]
+  },
+  {
+    "objectID": "submodule.html#add-the-module",
+    "href": "submodule.html#add-the-module",
+    "title": "Use as a submodule",
+    "section": "Add the module",
+    "text": "Add the module\n\n\nTerminal\n\ngit submodule add https://github.com/munch-group/relate.git modules/relate\ncd modules/relate && git checkout v1.0.0 && cd ../..   # a released version\ngit add .gitmodules modules/relate\ngit commit -m \"Add relate v1.0.0\"\n\nThe parent’s commit records the module’s exact commit: that is what makes the project’s results reproducible. Use released versions (tags) where you can.",
+    "crumbs": [
+      "Use as a submodule"
+    ]
+  },
+  {
+    "objectID": "submodule.html#the-parent-project",
+    "href": "submodule.html#the-parent-project",
+    "title": "Use as a submodule",
+    "section": "The parent project",
+    "text": "The parent project\nThe parent needs, at its root:\n\nworkflow.py and _gwfmodule.py: copy them from this module (they belong to the module template, and are the same in every module);\n.gwfconf.json with \"use_spec_hashes\": true, and a .gitignore that ignores steps/ and .gwf/ (copy both from this module);\na pixi.toml whose default environment has gwf and pyyaml: this is the Python that imports the modules’ *_workflow.py files;\nanalyses.yml, listing the modules.\n\naccount: my-project\nmodules:\n  onekg:                         # e.g. a module that downloads 1000 Genomes data\n    path: modules/onekg-data\n    analyses: [...]\n  relate:\n    path: modules/relate\n    analyses:\n      - name: 1000g\n        chromosomes: [chr21]\n        vcf: \"@onekg:download/chr21:vcf\"\n        genetic_map: \"@onekg:maps/chr21:map\"\n        poplabels: \"@onekg:poplabels/all:poplabels\"\n        populations: [YRI, CEU]\nThen:\n\n\nTerminal\n\npixi run python _gwfmodule.py install-envs   # every module's tool environment\npixi run gwf run",
+    "crumbs": [
+      "Use as a submodule"
+    ]
+  },
+  {
+    "objectID": "submodule.html#references-to-other-modules-outputs",
+    "href": "submodule.html#references-to-other-modules-outputs",
+    "title": "Use as a submodule",
+    "section": "References to other modules’ outputs",
+    "text": "References to other modules’ outputs\nA string value starting with @ refers to outputs of a module listed earlier in the file:\n\n\n\n\n\n\n\nReference\nValue\n\n\n\n\n@module:step\nlist of all outputs of the step’s targets\n\n\n@module:step:output\nlist of that named output of each of the step’s targets\n\n\n@module:step/analysis:output\nthat one file, as a string\n\n\n\n@@ stands for a literal @. A per-chromosome file given as a reference is used for every chromosome of the analysis, so give each chromosome its own analysis when the files come from another module, or use paths with {chrom}.\nFor wiring that this cannot express, call the modules’ build() from Python instead: workflow_from_yaml in _gwfmodule.py shows how, and build() returns the targets by step.",
+    "crumbs": [
+      "Use as a submodule"
+    ]
+  },
+  {
+    "objectID": "submodule.html#several-uses-of-one-module",
+    "href": "submodule.html#several-uses-of-one-module",
+    "title": "Use as a submodule",
+    "section": "Several uses of one module",
+    "text": "Several uses of one module\nThe same module can appear under several keys (with different configurations); the key prefixes the target names and is the default output folder, so the uses do not collide.",
+    "crumbs": [
+      "Use as a submodule"
+    ]
+  },
+  {
+    "objectID": "submodule.html#updating-the-module",
+    "href": "submodule.html#updating-the-module",
+    "title": "Use as a submodule",
+    "section": "Updating the module",
+    "text": "Updating the module\n\n\nTerminal\n\ncd modules/relate\ngit fetch --tags && git checkout v1.1.0\ncd ../..\npixi run python _gwfmodule.py install-envs\npixi run gwf status        # see what the update makes rerun\ngit commit -am \"Update relate to v1.1.0\"\n\nChange the module itself in its own repository (or on a branch inside the submodule), release it, and then update the parent. While the submodule has uncommitted changes, the workflow refuses to run unless GWF_ALLOW_DIRTY=1 is set (see Reproducibility).",
+    "crumbs": [
+      "Use as a submodule"
+    ]
+  },
+  {
+    "objectID": "reproducibility.html",
+    "href": "reproducibility.html",
+    "title": "Reproducibility",
+    "section": "",
+    "text": "A result is reproducible when the commit of the project that produced it determines everything that went into it. The module template makes that so by keeping each of these fixed and recorded:",
+    "crumbs": [
+      "Reproducibility"
+    ]
+  },
+  {
+    "objectID": "reproducibility.html#uncommitted-changes",
+    "href": "reproducibility.html#uncommitted-changes",
+    "title": "Reproducibility",
+    "section": "Uncommitted changes",
+    "text": "Uncommitted changes\nDefining the workflow (any gwf command) fails when the module or the project has uncommitted changes, including untracked files that are not ignored. Set GWF_ALLOW_DIRTY=1 while developing; provenance.json then records the changes. Outputs (steps/), gwf’s state (.gwf/) and pixi’s environments (.pixi/) must be ignored by .gitignore. Changes to .gwfconf.json are not counted: it holds gwf’s runtime settings.",
+    "crumbs": [
+      "Reproducibility"
+    ]
+  },
+  {
+    "objectID": "reproducibility.html#when-targets-rerun",
+    "href": "reproducibility.html#when-targets-rerun",
+    "title": "Reproducibility",
+    "section": "When targets rerun",
+    "text": "When targets rerun\ngwf reruns a target when an input is newer than an output, and, with spec hashes on (use_spec_hashes in .gwfconf.json), when its spec text changes. The module makes everything that matters part of the spec:\n\nparameters are on the command line in the spec;\nevery spec starts with comments holding the sha256 of the module’s pixi.lock and of the scripts and configuration files it reads (m.stamp(...)), so changing a script reruns the targets that use it, and changing the environment reruns everything that runs in it;\nspecs hold no absolute paths: paths are relative to the workflow’s folder, and pixi is found when the job runs. Moving or cloning the project elsewhere therefore reruns nothing.",
+    "crumbs": [
+      "Reproducibility"
+    ]
+  },
+  {
+    "objectID": "reproducibility.html#software",
+    "href": "reproducibility.html#software",
+    "title": "Reproducibility",
+    "section": "Software",
+    "text": "Software\nThe tool environment holds the analysis software; the default environment holds only what defining the workflow needs. Software that is not on conda-forge or bioconda goes into the munch-group conda channel, rather than being run from a path on the cluster.\nInstall the tool environments before submitting jobs (pixi run install-envs), so that jobs do not all install them at once.",
+    "crumbs": [
+      "Reproducibility"
+    ]
+  },
+  {
+    "objectID": "reproducibility.html#data",
+    "href": "reproducibility.html#data",
+    "title": "Reproducibility",
+    "section": "Data",
+    "text": "Data\nDownload external data in a target that checks the file against a known sha256, from a versioned source (a Zenodo DOI, a release of a database), over https:\ndef download(m, url, sha256, output):\n    spec = f\"\"\"\nset -euo pipefail\ncurl -fsSL -o {output}.tmp {url}\necho \"{sha256}  {output}.tmp\" | sha256sum -c -\nmv {output}.tmp {output}\n\"\"\"\n    return AnonymousTarget(inputs=[], outputs=[output], spec=spec,\n                           working_dir=m.workdir)",
+    "crumbs": [
+      "Reproducibility"
+    ]
+  },
+  {
+    "objectID": "reproducibility.html#releasing",
+    "href": "reproducibility.html#releasing",
+    "title": "Reproducibility",
+    "section": "Releasing",
+    "text": "Releasing\nTag module releases with semantic versions (v1.2.0). When a paper or report is finished, tag the parent project and archive it (e.g. on Zenodo, with its submodules); the tag then pins every module, lock file and configuration.",
+    "crumbs": [
+      "Reproducibility"
+    ]
+  },
+  {
+    "objectID": "developing.html",
+    "href": "developing.html",
+    "title": "Developing the module",
+    "section": "",
+    "text": "File\nRole\nOwner\n\n\n\n\nrelate_workflow.py\nSCHEMA and build(): the module’s targets\nyou\n\n\nscripts/\nthe programs the targets run, in the tool environment\nyou\n\n\nanalyses.yml\nthe standalone workflow’s configuration\nyou\n\n\npixi.toml, pixi.lock\nenvironments: default (workflow definition, tests), tool, docs\nyou, on the template’s base\n\n\ntest/\nunit tests\nyou\n\n\ndata/\nsmall example data, so that the smoke run can run the whole workflow (data/example/make_example.py simulates it)\nyou\n\n\ndocs/\nthis site\nyou\n\n\nworkflow.py, _gwfmodule.py, tools/\nthe standalone entry point and shared helpers\ntemplate\n\n\n.github/workflows/\nCI, docs, template updates\ntemplate\n\n\n\nFiles owned by the template are replaced by template updates: change them in munch-group-tool instead.",
+    "crumbs": [
+      "Developing the module"
+    ]
+  },
+  {
+    "objectID": "developing.html#layout",
+    "href": "developing.html#layout",
+    "title": "Developing the module",
+    "section": "",
+    "text": "File\nRole\nOwner\n\n\n\n\nrelate_workflow.py\nSCHEMA and build(): the module’s targets\nyou\n\n\nscripts/\nthe programs the targets run, in the tool environment\nyou\n\n\nanalyses.yml\nthe standalone workflow’s configuration\nyou\n\n\npixi.toml, pixi.lock\nenvironments: default (workflow definition, tests), tool, docs\nyou, on the template’s base\n\n\ntest/\nunit tests\nyou\n\n\ndata/\nsmall example data, so that the smoke run can run the whole workflow (data/example/make_example.py simulates it)\nyou\n\n\ndocs/\nthis site\nyou\n\n\nworkflow.py, _gwfmodule.py, tools/\nthe standalone entry point and shared helpers\ntemplate\n\n\n.github/workflows/\nCI, docs, template updates\ntemplate\n\n\n\nFiles owned by the template are replaced by template updates: change them in munch-group-tool instead.",
+    "crumbs": [
+      "Developing the module"
+    ]
+  },
+  {
+    "objectID": "developing.html#rules-for-relate_workflow.py",
+    "href": "developing.html#rules-for-relate_workflow.py",
+    "title": "Developing the module",
+    "section": "Rules for relate_workflow.py",
+    "text": "Rules for relate_workflow.py\n\nImport only the standard library, PyYAML and gwf: the file runs in the parent project’s Python. The analysis software belongs in the tool environment, and runs through m.run in specs.\nNo work at import time, no global state, no mutable default arguments.\nDescribe every configuration key in SCHEMA, with defaults where they make sense, and keep the Configuration page in step.\nName targets m.target_name(step, analysis) and write only under m.path(...). Return the targets as {step: [targets]}.\nGive every AnonymousTarget working_dir=m.workdir.\nStart every spec with m.stamp(...) of the scripts and configuration files it reads. Write outputs to a temporary name and move them into place last, so a failed job leaves no output that looks complete.\nRefer to the module’s files with m.script(name) and m.file(path).",
+    "crumbs": [
+      "Developing the module"
+    ]
+  },
+  {
+    "objectID": "developing.html#checks",
+    "href": "developing.html#checks",
+    "title": "Developing the module",
+    "section": "Checks",
+    "text": "Checks\n\n\nTerminal\n\npixi run test     # schema, build(), helpers\npixi run smoke    # the whole example workflow with the local backend\n\nCI runs pixi run test on every push and pull request. The smoke run needs software or data CI cannot fetch, so it runs only on your machine (smoke_in_ci in .copier-answers.yml decides; change it with copier update --data smoke_in_ci=...). After changing pixi.toml, run pixi install --all and commit pixi.lock.\nIf the example in analyses.yml takes too long for a smoke run, write a smaller configuration (e.g. test/smoke/analyses.yml, with paths relative to the module folder) and point the smoke task at it in pixi.toml: bash tools/smoke-run.sh 1200 test/smoke/analyses.yml. workflow.py reads the file named by GWF_ANALYSES, so GWF_ANALYSES=test/smoke/analyses.yml gwf status shows that workflow.",
+    "crumbs": [
+      "Developing the module"
+    ]
+  },
+  {
+    "objectID": "developing.html#releasing",
+    "href": "developing.html#releasing",
+    "title": "Developing the module",
+    "section": "Releasing",
+    "text": "Releasing\nRelease a version when the module changes in a way a parent project should pick up, and tag it with a semantic version: v1.0.0, then v1.1.0 for new features and settings, v1.0.1 for fixes, v2.0.0 when a configuration that worked before no longer does, or gives different results. Parent projects pin the submodule to these tags.\nOn main, with everything committed and pushed:\n\n\nTerminal\n\npixi run release-check\n\nIt refuses to run on uncommitted changes, then clones the current commit into a temporary folder (with downloads/, if there is one) and there checks that pixi.lock is current, runs the unit tests and runs the whole example workflow from scratch. When it passes, tag the commit it names: on GitHub, Releases → Draft a new release, a new tag vX.Y.Z on main, notes on what changed; or git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z.",
+    "crumbs": [
+      "Developing the module"
+    ]
+  },
+  {
+    "objectID": "developing.html#template-updates",
+    "href": "developing.html#template-updates",
+    "title": "Developing the module",
+    "section": "Template updates",
+    "text": "Template updates\nA weekly workflow opens a pull request when the template has a new release. To update by hand: pixi exec copier update (with a clean working tree), then pixi install --all, pixi run test and pixi run smoke. The pull requests’ CI runs only the unit tests: run the smoke run locally before merging one that changes tools/ or _gwfmodule.py.",
+    "crumbs": [
+      "Developing the module"
+    ]
+  },
+  {
+    "objectID": "configuration.html",
+    "href": "configuration.html",
+    "title": "Configuration",
+    "section": "",
+    "text": "The workflow is configured in analyses.yml. The same file format serves a standalone run of this module and a parent project combining several modules:\nPaths are relative to the folder holding analyses.yml. In the per-chromosome files, {chrom} stands for each chromosome’s name. The configuration is checked against SCHEMA in relate_workflow.py when the workflow is defined: unknown keys, missing keys and wrong types are errors, and defaults are filled in. The configuration actually used is written to &lt;output_dir&gt;/config.yml.",
+    "crumbs": [
+      "Configuration"
+    ]
+  },
+  {
+    "objectID": "configuration.html#what-runs",
+    "href": "configuration.html#what-runs",
+    "title": "Configuration",
+    "section": "What runs",
+    "text": "What runs\nOnce per use of the module, install unpacks the Relate release (below). For each analysis and chromosome:\n\nhaploid (only for haploid_chromosomes): every individual becomes two haploid samples, &lt;id&gt;_1 and &lt;id&gt;_2, except individuals with haploid calls (males on chrX), which become one, &lt;id&gt;.\nlabels: Relate poplabels for the VCF’s samples.\nconvert: the VCF in Relate’s haps/sample format.\n\nThen for each population in populations, or once for all samples (all):\n\nsamples: the samples to leave out (other populations, exclude_samples).\nprepare: PrepareInputFiles.sh polarises alleles with the ancestral sequence, applies the mask and removes those samples.\nrelate: Relate --mode All infers the genealogies.\npopsize: EstimatePopulationSize.sh estimates population sizes and re-estimates the branch lengths (without its R plot: --noplot).\nselection: DetectSelection.sh on the result of popsize.\ntrees: the result of popsize as a tskit tree sequence.",
+    "crumbs": [
+      "Configuration"
+    ]
+  },
+  {
+    "objectID": "configuration.html#relate-itself",
+    "href": "configuration.html#relate-itself",
+    "title": "Configuration",
+    "section": "Relate itself",
+    "text": "Relate itself\nRelate is not packaged for conda, and its download asks you to accept its licence, so no job can fetch it. Download the release archive from Relate’s website yourself and save it at archive (relative to the folder gwf runs in; downloads/ is git-ignored). The install target unpacks it into &lt;output_dir&gt;/software/relate/ after checking its sha256, and fails with these instructions if the file is missing.\n    relate:\n      archive: downloads/relate_v1.2.4_x86_64_static.tgz\n      sha256: 9d6fe0f2...                 # all 64 digits\n      source: https://myersgroup.github.io/relate/   # shown when the archive is missing\nThe default, in RELATE_RELEASE in relate_workflow.py, is the Linux x86-64 static build of v1.2.4, the version the 1000 Genomes runs used. Relate’s licence restricts its use; read it before using the module.",
+    "crumbs": [
+      "Configuration"
+    ]
+  },
+  {
+    "objectID": "configuration.html#the-modules-keys",
+    "href": "configuration.html#the-modules-keys",
+    "title": "Configuration",
+    "section": "The module’s keys",
+    "text": "The module’s keys\nThese settings apply to every analysis; an analysis can override each of them except relate and analyses.\n\n\n\n\n\n\n\n\nKey\nDefault\nMeaning\n\n\n\n\nrelate\nthe release in relate_workflow.py\narchive and sha256 of the Relate release, and optionally source, where to download it\n\n\nmutation_rate\n1.25e-8\nper base per generation (-m)\n\n\neffective_size\n20000\neffective population size in haplotypes, as an initial value (-N)\n\n\nyears_per_generation\n29\nEstimatePopulationSize --years_per_gen\n\n\npopsize_iterations\n5\nEstimatePopulationSize --num_iter\n\n\npopsize_threshold\n0\nEstimatePopulationSize --threshold (0: update all trees)\n\n\nrelate_memory\n20\nGB Relate may use for its buffers (--memory); keep it below the relate target’s memory\n\n\nrandom_seed\nnull\nRelate --seed\n\n\nselection\ntrue\nrun DetectSelection.sh\n\n\ntrees\ntrue\nmake a tskit tree sequence\n\n\nrelate_args\n\"\"\nfurther options for Relate --mode All\n\n\npopsize_args\n\"\"\nfurther options for EstimatePopulationSize.sh\n\n\nresources\n\ngwf options per step\n\n\nanalyses\nrequired\nlist of analyses, below\n\n\n\nEach analysis:\n\n\n\n\n\n\n\n\nKey\nDefault\nMeaning\n\n\n\n\nname\nrequired\nlabel used in target names and output folders\n\n\nchromosomes\nrequired\nchromosomes to run, as named in the files\n\n\nvcf\nrequired\nphased VCF (.vcf or .vcf.gz)\n\n\nancestor\nrequired\nFASTA with the ancestral sequence (may be gzipped); Relate polarises alleles with it\n\n\ngenetic_map\nrequired\ngenetic map in Relate’s format: header pos COMBINED_rate Genetic_Map, then position, rate (cM/Mb), cumulative cM\n\n\nmask\nnone\nFASTA accessibility mask (may be gzipped); with a mask, Relate also gets the distances between SNPs it leaves (.dist)\n\n\nhaploid_chromosomes\n[]\nchromosomes whose individuals are split into haploid samples\n\n\npoplabels\nrequired\nRelate poplabels for the individuals: header sample population group sex, one line per individual. The sex column is not used: Relate reads it as ploidy, so the module writes 1 (haploid) for haploid chromosomes and NA otherwise\n\n\npopulations\nnull\npopulations to run separately; null runs all samples together\n\n\nexclude_samples\nnull\nindividuals to leave out (e.g. relatives): a list, or a file with one per line",
+    "crumbs": [
+      "Configuration"
+    ]
+  },
+  {
+    "objectID": "configuration.html#resources",
+    "href": "configuration.html#resources",
+    "title": "Configuration",
+    "section": "Resources",
+    "text": "Resources\nEvery step takes gwf options (cores, memory, walltime, account, …), module-wide or per analysis; the analysis’s own win. The defaults, from the 1000 Genomes runs, are in DEFAULT_RESOURCES in relate_workflow.py (relate: 48g, 10 hours; popsize: 14 cores, 24g, 24 hours). EstimatePopulationSize.sh gets as many threads as popsize has cores.",
+    "crumbs": [
+      "Configuration"
+    ]
+  },
+  {
+    "objectID": "configuration.html#other-keys-of-a-module-section",
+    "href": "configuration.html#other-keys-of-a-module-section",
+    "title": "Configuration",
+    "section": "Other keys of a module section",
+    "text": "Other keys of a module section\n\n\n\n\n\n\n\nKey\nMeaning\n\n\n\n\npath\nfolder of the module\n\n\noutput_dir\nfolder for all of the module’s output, default steps/&lt;key&gt;\n\n\nrun_prefix\nreplaces the command that runs tools in the module’s pixi tool environment, e.g. \"\" to use the programs on PATH (not reproducible)",
+    "crumbs": [
+      "Configuration"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "relate",
+    "section": "",
+    "text": "Genealogies, population sizes and selection with Relate as a gwf module\nFor each analysis, chromosome and population, the workflow prepares phased genotypes with Relate’s PrepareInputFiles.sh (polarised with an ancestral sequence, masked), infers genealogies, estimates population sizes, tests for selection and writes a tskit tree sequence. Individuals on chrX can be split into haploid samples first. Relate is installed from its official release, checked against a sha256 (see Configuration).\nThis repository is a gwf analysis module. It runs on its own, driven by analyses.yml, and as a component of a larger gwf project that adds it as a git submodule and lists it in its own analyses.yml.",
+    "crumbs": [
+      "relate"
+    ]
+  },
+  {
+    "objectID": "index.html#run-it-on-its-own",
+    "href": "index.html#run-it-on-its-own",
+    "title": "relate",
+    "section": "Run it on its own",
+    "text": "Run it on its own\n\n\nTerminal\n\ngit clone https://github.com/munch-group/relate.git\ncd relate\npixi install --frozen          # the workflow definition environment\npixi run install-envs          # the tool environment the jobs run in\npixi run gwf config set backend slurm   # on a Slurm cluster\npixi run gwf run\npixi run gwf status\n\nanalyses.yml lists the analyses (see Configuration), and the outputs land in steps/relate/ (see Output files). To try it on a laptop, start workers in a second terminal with pixi run gwf -b local workers and use pixi run gwf -b local run, or run pixi run smoke, which does both. The example in analyses.yml runs on a small simulated data set in data/example/.",
+    "crumbs": [
+      "relate"
+    ]
+  },
+  {
+    "objectID": "index.html#use-it-in-a-project",
+    "href": "index.html#use-it-in-a-project",
+    "title": "relate",
+    "section": "Use it in a project",
+    "text": "Use it in a project\nSee Use as a submodule.",
+    "crumbs": [
+      "relate"
+    ]
+  },
+  {
+    "objectID": "outputs.html",
+    "href": "outputs.html",
+    "title": "Output files",
+    "section": "",
+    "text": "Under the module’s output_dir, for analysis A, chromosome C and population P (all when populations is not given):\n\n\n\n\n\n\n\n\n\nStep\nTarget\nOutput keys\nFiles\n\n\n\n\ninstall\n&lt;key&gt;_install\nrelate, file_formats, prepare, popsize, selection\nsoftware/relate/: the Relate release\n\n\nhaploid\n&lt;key&gt;_haploid_A_C\nvcf\nA/C/haplotypes.vcf.gz: haploid samples\n\n\nlabels\n&lt;key&gt;_labels_A_C\npoplabels\nA/C/poplabels.txt\n\n\nconvert\n&lt;key&gt;_convert_A_C\nhaps, sample\nA/C/input.haps.gz, input.sample.gz\n\n\nsamples\n&lt;key&gt;_samples_A_C_P\nremove\nA/C/P/remove.txt: samples left out\n\n\nprepare\n&lt;key&gt;_prepare_A_C_P\nhaps, sample, dist, poplabels, annot\nA/C/P/haplotypes.haps.gz, .sample.gz, .dist.gz (with a mask), .poplabels, .annot\n\n\nrelate\n&lt;key&gt;_relate_A_C_P\nanc, mut\nA/C/P/haplotypes.anc, .mut: the genealogies\n\n\npopsize\n&lt;key&gt;_popsize_A_C_P\nanc, mut, coal, pairwise_coal, pairwise_bin, avg_rate\nA/C/P/haplotypes_demog.anc.gz, .mut.gz (re-estimated branch lengths), .coal (coalescence rates), .pairwise.coal, .pairwise.bin, haplotypes_demog_avg.rate (mutation rate through time)\n\n\nselection\n&lt;key&gt;_selection_A_C_P\nfreq, lin, sele\nA/C/P/haplotypes_demog_sele.freq, .lin, .sele (log10 p-values for selection)\n\n\ntrees\n&lt;key&gt;_trees_A_C_P\ntrees\nA/C/P/haplotypes_demog.trees: tskit tree sequence\n\n\n\nThe formats are described in Relate’s documentation.\nThe step and output key name files in references from other modules (see Use as a submodule): @relate:selection:sele is every .sele file, and @relate:trees/A_C_P:trees one tree sequence.\nRecords written every time the workflow is defined:\n\n\n\n\n\n\n\nFile\nContent\n\n\n\n\nconfig.yml\nthe configuration used, with defaults filled in\n\n\nprovenance.json\nthe module’s and project’s commits and uncommitted changes, the sha256 of pixi.lock and of the configuration, gwf’s version\n\n\nprovenance-history.jsonl\na time-stamped line each time provenance.json changed",
+    "crumbs": [
+      "Output files"
+    ]
+  }
+]
