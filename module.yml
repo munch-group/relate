@@ -1,0 +1,13 @@
+# What this module does, for the module catalogue that tells Claude (and
+# people) which module to use for a task. Keep it in step with SCHEMA and
+# docs/ when the module changes; the version comes from pixi.toml.
+summary: genealogies, population sizes and selection with Relate (ARG inference)
+tasks: [ARG inference, genealogies, tree sequence, Relate, population size history, coalescence rates, selection scan]
+status: stable
+inputs:
+  - per-chromosome ({chrom}) phased VCF, ancestral genome, mask and genetic map
+  - poplabels; populations to run; haploid_chromosomes (X in males)
+outputs:
+  - "steps/relate/: .anc/.mut, coalescence rates, selection p-values and a tskit .trees per chromosome and population"
+settings: [mutation_rate, years_per_generation, effective_size, relate_memory]
+notes: Relate is not on conda and its download needs a licence accepted (academic use), so save the archive as downloads/relate_v1.2.4_x86_64_static.tgz; the smoke run is local only (smoke_in_ci false).
