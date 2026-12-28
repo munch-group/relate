@@ -13,6 +13,8 @@
 # Starts a pool of local workers on a free port of 127.0.0.1, which it sets
 # in .gwfconf.json for the duration of the run and then restores. Outputs that
 # exist already count as done: delete steps/ first for a run from scratch.
+# Prints how many targets are done when that changes, and at least once a
+# minute, so a slow run does not look like one that hangs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 timeout=${1:-600}
@@ -49,7 +51,10 @@ fi
 gwf -b local run
 
 count() { gwf -b local status "$@" | grep -c . || true; }
+total=$(count)
 start=$(date +%s)
+last_done=-1
+last_print=$start
 while true; do
   pending=$(count -s shouldrun -s submitted -s running)
   failed=$(count -s failed -s cancelled)
@@ -69,8 +74,15 @@ while true; do
     echo "smoke run: $failed target(s) failed" >&2
     exit 1
   fi
+  now=$(date +%s)
+  completed=$((total - pending))
+  if [ "$completed" -ne "$last_done" ] || [ $((now - last_print)) -ge 60 ]; then
+    echo "smoke run: $completed of $total targets done after $((now - start))s"
+    last_done=$completed
+    last_print=$now
+  fi
   if [ "$pending" -eq 0 ]; then break; fi
-  if [ $(( $(date +%s) - start )) -gt "$timeout" ]; then
+  if [ $((now - start)) -gt "$timeout" ]; then
     gwf -b local status
     echo "smoke run: timed out after ${timeout}s" >&2
     exit 1

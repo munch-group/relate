@@ -28,6 +28,8 @@ Rules for this file (see the template's README for why):
   under `m.path(...)`.
 - Give every AnonymousTarget `working_dir=m.workdir`. gwf's default, ".",
   is the folder gwf was started from, not the workflow's folder.
+- Read a file that decides which targets there are (a sample table) with
+  `m.table(...)`, never directly: the workflow may have yet to make it.
 - Start every spec with `m.stamp(...)` of the scripts and configuration files
   it reads, so targets rerun when they change.
 """
