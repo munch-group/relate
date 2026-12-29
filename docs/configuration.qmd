@@ -98,6 +98,7 @@ them except `relate` and `analyses`.
 | `relate_args` | `""` | further options for `Relate --mode All` |
 | `popsize_args` | `""` | further options for `EstimatePopulationSize.sh` |
 | `resources` | | gwf options per step |
+| `notebooks` | `true` | run the module's standard notebooks for each analysis (gwf options: the step `notebooks`) |
 | `analyses` | required | list of analyses, below |
 
 Each analysis:

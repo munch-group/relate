@@ -99,7 +99,7 @@ RELATE_FILES = {
 
 _RESOURCES = {
     "type": "object", "additionalProperties": False,
-    "properties": {step: gm.RESOURCES_SCHEMA for step in STEPS},
+    "properties": {step: gm.RESOURCES_SCHEMA for step in (*STEPS, "notebooks")},
 }
 
 #: Settings given for the module as a whole and overridable per analysis.
@@ -184,6 +184,7 @@ SCHEMA = {
         **_SETTINGS,
         "resources": {**_RESOURCES,
                       "description": "gwf options per step for all analyses"},
+        "notebooks": gm.NOTEBOOKS_SCHEMA,
         "analyses": {
             "type": "array", "minItems": 1,
             "items": {
@@ -576,6 +577,9 @@ def build(gwf, config, *, prefix=DEFAULT_PREFIX, output_dir=DEFAULT_OUTPUT_DIR,
 
     Target names: <prefix>_<step>_<A>_<C>[_<P>], and <prefix>_install.
 
+    `notebooks` (`notebook`) runs the module's standard notebooks for each
+    analysis: {output_dir}/notebooks/{analysis}/nb01_summary.ipynb, ...
+
     `config` is the module's section of analyses.yml (see SCHEMA). Target
     names start with `prefix`. `run_prefix` replaces the command prefix that
     runs the tools in this module's pixi `tool` environment.
@@ -605,6 +609,7 @@ def build(gwf, config, *, prefix=DEFAULT_PREFIX, output_dir=DEFAULT_OUTPUT_DIR,
             raise gm.ConfigError(f"{prefix}: analysis {name}: haploid_chromosomes "
                                  f"not in chromosomes: {sorted(unknown)}")
 
+        results = {key: defaultdict(dict) for key in (*POPSIZE_SUFFIXES, "sele", "trees")}
         for chrom in analysis["chromosomes"]:
             def file(key):
                 value = analysis.get(key)
@@ -665,17 +670,31 @@ def build(gwf, config, *, prefix=DEFAULT_PREFIX, output_dir=DEFAULT_OUTPUT_DIR,
                     popsize(m, relate, genealogies.outputs, prepared.outputs["poplabels"],
                             f"{base}_demog", settings, resources("popsize", analysis)))
                 targets["popsize"].append(demography)
+                for key in POPSIZE_SUFFIXES:
+                    results[key][chrom][pop] = demography.outputs[key]
 
                 if settings["selection"]:
-                    targets["selection"].append(gwf.target_from_template(
+                    selected_for = gwf.target_from_template(
                         m.target_name("selection", *parts),
                         selection(m, relate, demography.outputs,
                                   prepared.outputs["poplabels"], f"{base}_demog_sele",
-                                  settings, resources("selection", analysis))))
+                                  settings, resources("selection", analysis)))
+                    targets["selection"].append(selected_for)
+                    results["sele"][chrom][pop] = selected_for.outputs["sele"]
                 if settings["trees"]:
-                    targets["trees"].append(gwf.target_from_template(
+                    converted_trees = gwf.target_from_template(
                         m.target_name("trees", *parts),
                         trees(m, relate, demography.outputs, f"{base}_demog.trees",
-                              resources("trees", analysis))))
+                              resources("trees", analysis)))
+                    targets["trees"].append(converted_trees)
+                    results["trees"][chrom][pop] = converted_trees.outputs["trees"]
+
+        excluded = analysis["exclude_samples"]
+        targets["notebooks"] += m.notebooks(analysis, {
+            "nb01_summary.ipynb": {
+                "poplabels": analysis["poplabels"],
+                "exclude_samples": excluded if isinstance(excluded, str) else None,
+                **{key: files or None for key, files in results.items()}},
+        }, memory="4g", walltime="00:30:00")
 
     return dict(targets)
