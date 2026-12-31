@@ -1,6 +1,4 @@
----
-title: "relate"
----
+# relate {.unnumbered}
 
 Genealogies, population sizes and selection with Relate as a gwf module
 
@@ -15,6 +13,26 @@ against a sha256 (see [Configuration](configuration.qmd)).
 This repository is a [gwf](https://gwf.app/) analysis module. It runs on its
 own, driven by `analyses.yml`, and as a component of a larger gwf project
 that adds it as a git submodule and lists it in its own `analyses.yml`.
+
+## The workflow
+
+{{< include _workflow.qmd >}}
+
+Each box is a step, with its number of jobs when there are several, and each
+arrow goes from a step to one that uses its results. The graph is drawn from
+the example in `analyses.yml` when these pages are made; `pixi run graph`
+makes it for your own.
+
+## Where to start
+
+| To | Read |
+|:---|:---|
+| run the example | [Run it on its own](#run-it-on-its-own) |
+| use your own data, and know what each setting does | [Configuration](configuration.qmd) |
+| find and read the results | [Output files](outputs.qmd) |
+| use it in a larger project | [Use as a submodule](submodule.qmd) |
+| know what makes results reproducible | [Reproducibility](reproducibility.qmd) |
+| change the module | [Developing the module](developing.qmd) |
 
 ## Run it on its own
 
@@ -34,7 +52,3 @@ and the outputs land in `steps/relate/` (see
 second terminal with `pixi run gwf -b local workers` and use
 `pixi run gwf -b local run`, or run `pixi run smoke`, which does both. The example in `analyses.yml` runs
 on a small simulated data set in `data/example/`.
-
-## Use it in a project
-
-See [Use as a submodule](submodule.qmd).
